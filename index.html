@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jogos ao vivo">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b3d24'/%3E%3Ctext x='50' y='68' font-size='56' text-anchor='middle'%3E%E2%9A%BD%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
 <title>Jogos ao vivo</title>
 <style>
 :root{--bg:#07130d;--card:#0e2418;--card2:#12301f;--line:#1e4630;--txt:#eef7f0;--mut:#9db8a7;--acc:#2ee06f;--acc2:#ffd23f;--red:#ff4d4d;--chip:#163826}
@@ -26,6 +28,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 .install{background:#173d27;border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-size:14px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
 .install b{color:var(--acc2)}
 .install button{margin-left:auto;background:none;border:0;font-size:18px;color:var(--mut);min-width:36px;min-height:36px}
+.install .go{background:var(--acc);color:#04240f;border:0;border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;min-height:40px;flex:none}
 .daynav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .arrow{background:var(--chip);border:1px solid var(--line);border-radius:12px;width:44px;height:44px;font-size:22px;flex:none}
 .arrow:disabled{opacity:.35}
@@ -105,7 +108,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:8px 16px 30px;l
 <button class="refresh" id="refreshBtn" type="button">↻ Atualizar</button></div>
 </header>
 <main>
-<div class="install" id="installTip"><span>📱 Pra deixar igual aplicativo: toca nos <b>três pontinhos ⋮</b> do Chrome e em <b>“Adicionar à tela inicial”</b>.</span><button id="installClose" type="button" aria-label="Fechar aviso">✕</button></div>
+<div class="install" id="installTip"><span>📱 Pra deixar igual aplicativo na tela inicial:</span><button class="go" id="installBtn" type="button">📲 Adicionar</button><button id="installClose" type="button" aria-label="Fechar aviso">✕</button></div>
 <nav class="daynav">
 <button class="arrow" id="prevDay" type="button" aria-label="Dia anterior">‹</button>
 <div class="daytitle" id="dayTitle"></div>
@@ -472,8 +475,15 @@ document.addEventListener("click",e=>{
   else{state.openId=id;if(!state.detail||state.detail.id!==id)state.detail=null;render();refreshDetail()}
  }
 });
-if(storeGet("jv-install-closed"))$("installTip").remove();
-$("installClose").onclick=()=>{storeSet("jv-install-closed","1");$("installTip").remove()};
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e});
+if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches&&$("installTip"))$("installTip").remove();
+if($("installClose"))$("installClose").onclick=()=>{storeSet("jv-install-closed","1");$("installTip").remove()};
+if($("installBtn"))$("installBtn").onclick=async()=>{
+ if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;return}
+ alert("Pra adicionar:\n\n1. Abre este site no aplicativo Chrome (não dentro de outro app).\n2. Toca nos três pontinhos ⋮ no canto de cima do Chrome.\n3. Toca em \u201cAdicionar à tela inicial\u201d ou \u201cInstalar aplicativo\u201d e confirma.\n\nSe o ícone não aparecer no Redmi: Configurações > Apps > Gerenciar apps > Chrome > Outras permissões > libera \u201cAtalhos na tela inicial\u201d e tenta de novo.");
+};
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 render();load();
 setInterval(()=>{if(document.visibilityState==="visible"&&state.day===todayStr())load()},60000);
 setInterval(()=>{if(document.visibilityState==="visible"&&state.tab==="stats"&&state.openId){const m=state.matches.find(x=>x.id===state.openId);if(m&&m.state==="in")refreshDetail()}},30000);
