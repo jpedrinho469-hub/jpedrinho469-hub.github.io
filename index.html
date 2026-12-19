@@ -99,6 +99,14 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 .formline{font-size:13px;line-height:1.7}
 .res{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:900;color:#04240f;margin-right:3px}
 .res.V{background:var(--acc)}.res.E{background:#b8c4bb}.res.D{background:var(--red);color:#fff}
+.form-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
+.form-card{background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.form-card b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:7px}
+.form-seq{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:7px}
+.form-seq .res{margin-right:0}
+.form-nums{font-size:12.5px;line-height:1.55;color:var(--mut)}
+.form-nums strong{color:var(--txt)}
+.form-note{font-size:11.5px;color:var(--mut);margin-top:2px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:8px 16px 30px;line-height:1.6}
 .today-btn{display:block;margin:0 auto 12px;background:var(--acc2);color:#3a2c00;border:0;border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
 </style>
@@ -265,14 +273,47 @@ function statsCard(m){
  <div class="stat-head"><span class="tn">${esc(m.home.name)}</span><span class="sc">${m.home.score??"–"} × ${m.away.score??"–"}</span><span class="tn r">${esc(m.away.name)}</span></div>
  ${bars||`<div class="goals" style="text-align:center">${m.state==="pre"?"Estatísticas aparecem quando o jogo começar — toca embaixo pra ver escalação e forma recente.":"Sem estatísticas da fonte pra esse jogo ainda."}</div>`}
  ${goalsHtml(m)}
- <button class="detail-btn" type="button" data-detail="${esc(m.id)}">${open?"▲ Fechar detalhes":"📊 Ver todas as estatísticas, lances e escalação"}</button>
+ <button class="detail-btn" type="button" data-detail="${esc(m.id)}">${open?"▲ Fechar detalhes":"📊 Ver forma, estatísticas, lances e escalação"}</button>
  ${open?detailHtml(m):""}</article>`;
+}
+function formSummary(games){
+ const s={played:0,wins:0,draws:0,losses:0,points:0,goalsFor:0,goalsAgainst:0,hasGoals:false};
+ for(const g of games||[]){
+  s.played++;
+  if(g.result==="V"){s.wins++;s.points+=3}
+  else if(g.result==="E"){s.draws++;s.points+=1}
+  else if(g.result==="D")s.losses++;
+  const nums=String(g.score||"").match(/\d+/g)?.map(Number)||[];
+  if(nums.length>=2){
+   s.hasGoals=true;
+   const hi=Math.max(nums[0],nums[1]),lo=Math.min(nums[0],nums[1]);
+   if(g.result==="V"){s.goalsFor+=hi;s.goalsAgainst+=lo}
+   else if(g.result==="D"){s.goalsFor+=lo;s.goalsAgainst+=hi}
+   else{s.goalsFor+=nums[0];s.goalsAgainst+=nums[1]}
+  }
+ }
+ return s;
+}
+function formCard(teamName,entry){
+ const games=(entry?.games||[]).slice(0,5),s=formSummary(games);
+ if(!games.length)return`<div class="form-card"><b>${esc(teamName)}</b><div class="form-nums">Forma recente não disponível na fonte.</div></div>`;
+ const seq=games.map(g=>`<span class="res ${g.result}" title="${g.result==="V"?"Vitória":g.result==="E"?"Empate":"Derrota"}">${g.result}</span>`).join("");
+ const goals=s.hasGoals?`<br>Gols: <strong>${s.goalsFor} marcados</strong> · <strong>${s.goalsAgainst} sofridos</strong>`:"";
+ return`<div class="form-card"><b>${esc(teamName)}</b><div class="form-seq">${seq}</div><div class="form-nums"><strong>${s.wins}V · ${s.draws}E · ${s.losses}D</strong><br>Aproveitamento: <strong>${s.points}/${s.played*3} pts</strong>${goals}</div></div>`;
+}
+function formCompareHtml(m,d){
+ const home=d.form.find(f=>f.side==="home")||d.form[0];
+ const away=d.form.find(f=>f.side==="away")||d.form.find(f=>f!==home);
+ const count=Math.max(home?.games?.length||0,away?.games?.length||0);
+ const label=count>=5?"últimos 5 jogos de cada time":"últimos jogos disponíveis de cada time";
+ return`<h3>📈 Comparativo de forma</h3><div class="form-compare">${formCard(m.home.name,home)}${formCard(m.away.name,away)}</div><div class="form-note">Baseado nos ${label}: V = vitória, E = empate, D = derrota.</div>`;
 }
 function detailHtml(m){
  const d=state.detail;
  if(!d||d.id!==m.id)return`<div class="detail"><div class="empty" style="padding:16px"><div class="spin"></div>Carregando estatísticas completas…</div></div>`;
  if(d.error)return`<div class="detail"><div class="err" style="padding:14px">Não consegui carregar os detalhes agora.<br><button type="button" data-detail="${esc(m.id)}">Tentar de novo</button></div></div>`;
  let h=`<div class="detail">`;
+ if(d.form.length)h+=formCompareHtml(m,d);
  if(d.stats.length){h+=`<h3>${d.kind==="season"?"📈 Números na temporada (jogo ainda não começou)":"📊 Estatísticas completas"}</h3>`;
   let group="";for(const r of d.stats){if(r.group!==group){group=r.group;h+=`<h3>${esc(group)}</h3>`}h+=barRow(r.label,r.home,r.away,r.percent?"%":"")}}
  if(d.events.length){h+=`<h3>⏱️ Lances do jogo</h3>`+d.events.map(e=>`<div class="ev"><span class="min">${esc(e.minute)}</span><span>${e.icon} <b>${esc(e.title)}</b>${e.detail?`<small>${esc(e.detail)}</small>`:""}</span>${e.score?`<span class="sc2">${esc(e.score)}</span>`:""}</div>`).join("")}
@@ -280,7 +321,7 @@ function detailHtml(m){
   l.starters.map(p=>`<span class="pos">${esc(p.position||"")}</span>${p.jersey?esc(p.jersey)+". ":""}${esc(p.name)}${p.goals?" ⚽".repeat(p.goals):""}${p.yellow?" 🟨":""}${p.red?" 🟥":""}${p.subbedOut?" 🔻":""}`).join("<br>")+
   (l.bench.length?`<br><span class="bench">Banco: ${l.bench.map(p=>esc(p.name)+(p.subbedIn?" 🔺":"")).join(", ")}</span>`:"")+`</div>`).join("")+`</div>`;
  if(d.leaders.length)h+=`<h3>⭐ Destaques</h3>`+d.leaders.map(l=>`<div class="ev"><span><b>${esc(l.player)}</b><small>${esc(l.teamName)} · ${esc(l.category)}</small></span><span class="sc2">${esc(l.value)}</span></div>`).join("");
- if(d.form.length)h+=`<h3>📅 Últimos jogos</h3>`+d.form.map(f=>`<div class="formline"><b>${esc(f.teamName)}:</b> `+f.games.map(g=>`<span class="res ${g.result}">${g.result}</span>${esc(g.score)} x ${esc(g.opponent)}`).join(" · ")+`</div>`).join("");
+ if(d.form.length)h+=`<h3>📅 Últimos jogos (detalhe)</h3>`+d.form.map(f=>`<div class="formline"><b>${esc(f.teamName)}:</b> `+f.games.map(g=>`<span class="res ${g.result}">${g.result}</span>${esc(g.score)} x ${esc(g.opponent)}`).join(" · ")+`</div>`).join("");
  return h+"</div>";
 }
 </script>
