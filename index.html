@@ -127,7 +127,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:8px 16px 30px;l
 <button class="refresh" id="refreshBtn" type="button">↻ Atualizar</button></div>
 </header>
 <main>
-<div class="install" id="installTip"><span>📱 Pra deixar igual aplicativo na tela inicial:</span><button class="go" id="installBtn" type="button">📲 Adicionar</button><button id="installClose" type="button" aria-label="Fechar aviso">✕</button></div>
+<div class="install" id="installTip"><span>📱 Pra deixar igual aplicativo na tela inicial:</span><button class="go" id="installBtn" type="button">📲 Adicionar</button><button class="go" id="testPushBtn" type="button">🔔 Testar notificação</button><button id="installClose" type="button" aria-label="Fechar aviso">✕</button></div>
 <nav class="daynav">
 <button class="arrow" id="prevDay" type="button" aria-label="Dia anterior">‹</button>
 <div class="daytitle" id="dayTitle"></div>
@@ -190,11 +190,47 @@ function checkNotifications(matches){
  }
  if(changed)saveNotify();
 }
+
+async function getPushSub(){
+ const reg=await navigator.serviceWorker.register("sw.js?v=push2",{updateViaCache:"none"});
+ await navigator.serviceWorker.ready;
+ let sub=await reg.pushManager.getSubscription();
+ if(!sub){
+  const key=Uint8Array.from(atob("BL1QOP95cq9X9L49KRlHtgs0YIXOyxPsQDye4QdalWKAI5-UJbSIq3L8KrCr7cJdF_XlFqwZq5QSxTo41654b0Y".replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+  sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+ }
+ return sub;
+}
+async function syncPushWatches(){
+ const ids=Object.keys(notifyWatch||{});if(!ids.length)return;
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||Notification.permission!=="granted")return;
+ try{
+  const sub=await getPushSub();
+  for(const id of ids){
+   const m=state.matches.find(x=>x.id===id);
+   await fetch("https://futbitapp.vercel.app/api/watch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:notifyWatch[id].state,home:m?m.home.name:"",away:m?m.away.name:""})});
+  }
+ }catch(e){}
+}
+async function testPush(btn){
+ try{
+  if(!("Notification" in window)||!("PushManager" in window)){alert("Este navegador não tem notificação push. Abre o FUTBIT no Chrome (não dentro de outro app).");return}
+  let perm=Notification.permission;
+  if(perm==="default")perm=await Notification.requestPermission();
+  if(perm!=="granted"){alert("Notificação bloqueada no Chrome. Cadeado > Permissões > Notificações > Permitir.");return}
+  if(btn)btn.textContent="⏳ Mandando teste… fecha o site!";
+  const sub=await getPushSub();
+  const r=await fetch("https://futbitapp.vercel.app/api/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:sub.toJSON()})});
+  if(!r.ok)throw new Error("teste "+r.status);
+  if(btn)btn.textContent="✅ Teste a caminho — fecha o site";
+ }catch(e){alert("Erro no teste: "+(e&&e.message||e));if(btn)btn.textContent="🔔 Testar notificação"}
+}
 async function toggleNotify(id){
  const m=state.matches.find(x=>x.id===id);if(!m)return;
  const APIW="https://futbitapp.vercel.app/api/watch";
  async function pushSub(){
-  const reg=await navigator.serviceWorker.ready;
+  const reg=await navigator.serviceWorker.register("sw.js?v=push2",{updateViaCache:"none"});
+  await navigator.serviceWorker.ready;
   let sub=await reg.pushManager.getSubscription();
   if(!sub){
    const key=Uint8Array.from(atob("BL1QOP95cq9X9L49KRlHtgs0YIXOyxPsQDye4QdalWKAI5-UJbSIq3L8KrCr7cJdF_XlFqwZq5QSxTo41654b0Y".replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
@@ -219,7 +255,7 @@ async function toggleNotify(id){
   if(!r.ok)throw new Error("watch "+r.status);
   showNotify("🔔 Aviso ligado",m.home.name+" x "+m.away.name+" — te aviso mesmo com o site fechado: começo, gol e fim.","futbit-"+id+"-on");
  }catch(e){
-  showNotify("🔔 Aviso ligado (só aberto)",m.home.name+" x "+m.away.name+" — não consegui ligar o aviso com site fechado agora, tenta de novo daqui a pouco.","futbit-"+id+"-on");
+  alert("Não consegui ligar o aviso com site fechado: "+(e&&e.message||e)+". Tira print disso e manda pro PEDRINHO.");
  }
  if(navigator.vibrate)navigator.vibrate(120);
 }
@@ -614,8 +650,8 @@ if($("installBtn"))$("installBtn").onclick=async()=>{
  if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;return}
  alert("Pra adicionar:\n\n1. Abre este site no aplicativo Chrome (não dentro de outro app).\n2. Toca nos três pontinhos ⋮ no canto de cima do Chrome.\n3. Toca em \u201cAdicionar à tela inicial\u201d ou \u201cInstalar aplicativo\u201d e confirma.\n\nSe o ícone não aparecer no Redmi: Configurações > Apps > Gerenciar apps > Chrome > Outras permissões > libera \u201cAtalhos na tela inicial\u201d e tenta de novo.");
 };
-if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
-render();load();
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js?v=push2",{updateViaCache:"none"}).catch(()=>{})}
+render();load();syncPushWatches();if($("testPushBtn"))$("testPushBtn").onclick=(e)=>testPush(e.target);
 setInterval(()=>{if(state.day===todayStr())load()},60000);
 setInterval(()=>{if(document.visibilityState==="visible"&&state.tab==="stats"&&state.openId){const m=state.matches.find(x=>x.id===state.openId);if(m&&m.state==="in")refreshDetail()}},30000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&state.day===todayStr())load()});
