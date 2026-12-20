@@ -1,1 +1,1 @@
-{"name":"futbit","private":true,"type":"commonjs","dependencies":{"@vercel/blob":"^2.0.0","web-push":"^3.6.7"}}
+{"name":"futbit","private":true,"type":"commonjs","dependencies":{"@vercel/blob":"^2.6.1","web-push":"^3.6.7"}}

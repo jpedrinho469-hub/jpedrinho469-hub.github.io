@@ -2,7 +2,7 @@ const { put, get } = require("@vercel/blob");
 const PATH = "futbit-watches.json";
 async function loadWatches() {
   try {
-    const r = await get(PATH, { access: "private" });
+    const r = await get(PATH, { access: "private", useCache: false });
     if (!r || r.statusCode !== 200 || !r.stream) return [];
     const text = await new Response(r.stream).text();
     const data = JSON.parse(text || "{}");
