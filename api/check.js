@@ -5,11 +5,11 @@ webpush.setVapidDetails("mailto:futbit@futbitapp.vercel.app",
 async function fetchMatches() {
   const map = new Map();
   const now = Date.now();
-  await Promise.all([-1, 0, 1].map(async (off) => {
+  await Promise.all([-1, 0].map(async (off) => {
     const d = new Date(now + off * 86400000);
     const ymd = d.toISOString().slice(0, 10).replace(/-/g, "");
     try {
-      const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=" + ymd + "&limit=400");
+      const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=" + ymd + "&limit=400&_=" + Date.now());
       const j = await r.json();
       for (const ev of j.events || []) {
         const comp = (ev.competitions || [])[0] || {};
