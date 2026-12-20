@@ -5,7 +5,7 @@ webpush.setVapidDetails("mailto:futbit@futbitapp.vercel.app",
 async function fetchMatches() {
   const map = new Map();
   const now = Date.now();
-  for (const off of [-1, 0, 1]) {
+  await Promise.all([-1, 0, 1].map(async (off) => {
     const d = new Date(now + off * 86400000);
     const ymd = d.toISOString().slice(0, 10).replace(/-/g, "");
     try {
@@ -24,7 +24,7 @@ async function fetchMatches() {
         });
       }
     } catch (e) {}
-  }
+  }));
   return map;
 }
 module.exports = async (req, res) => {
@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     let watches = await loadWatches();
     if (!watches.length) return res.status(200).json({ ok: true, watches: 0, sent: 0 });
     const matches = await fetchMatches();
-    let sent = 0; const keep = [];
+    let sent = 0; let dirty = false; const keep = [];
     for (const w of watches) {
       const m = matches.get(w.matchId);
       if (!m) { keep.push(w); continue; }
@@ -46,7 +46,9 @@ module.exports = async (req, res) => {
       else if (w.score !== score && (m.state === "in" || m.state === "post")) title = "⚽ GOL!";
       let ended = false;
       if (w.state === "in" && m.state === "post") { title = title || "🏁 Fim de jogo"; ended = true; }
-      if (title) {
+      const sig = score + "-" + m.state;
+      if (title && w.lastSig === sig) title = null;
+      if (title) { w.lastSig = sig; dirty = true;
         try {
           await webpush.sendNotification(w.subscription, JSON.stringify({
             title, body: line + (m.clock && m.state === "in" ? " · " + m.clock : ""),
@@ -57,10 +59,11 @@ module.exports = async (req, res) => {
           if (e && (e.statusCode === 404 || e.statusCode === 410)) continue;
         }
       }
-      if (ended) continue;
+      if (ended) { dirty = true; continue; }
+      if (w.score !== score || w.state !== m.state) dirty = true;
       w.score = score; w.state = m.state; keep.push(w);
     }
-    await saveWatches(keep);
+    if (dirty || keep.length !== watches.length) await saveWatches(keep);
     return res.status(200).json({ ok: true, watches: keep.length, sent });
   } catch (e) { return res.status(500).json({ error: String(e && e.message || e) }); }
 };
