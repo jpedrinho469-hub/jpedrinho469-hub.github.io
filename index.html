@@ -326,7 +326,10 @@ function lastGamesHtml(d){
    const date=g.date?new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit"}).format(new Date(g.date)):"";
    const place=g.atVs==="@"?"fora de casa":g.atVs==="vs"?"em casa":"";
    const sub=[prep[g.result]+" "+g.opponent,place,date].filter(Boolean).join(" · ");
-   return`<div class="last-row"><span class="res ${g.result}">${g.result}</span><div class="last-main"><b>${word[g.result]}</b><small>${esc(sub)}</small></div><div class="last-score">${esc(g.score)}</div></div>`;
+   const nums=String(g.score||"").match(/\d+/g)?.map(Number)||[];
+   let shown=g.score;
+   if(nums.length>=2){const hi=Math.max(nums[0],nums[1]),lo=Math.min(nums[0],nums[1]);shown=g.result==="D"?lo+" × "+hi:hi+" × "+lo}
+   return`<div class="last-row"><span class="res ${g.result}">${g.result}</span><div class="last-main"><b>${word[g.result]}</b><small>${esc(sub)}</small></div><div class="last-score">${esc(shown)}</div></div>`;
   }).join("")+`</div>`).join("");
 }
 function detailHtml(m){
