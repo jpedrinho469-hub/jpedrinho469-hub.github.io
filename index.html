@@ -106,6 +106,15 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 .form-seq .res{margin-right:0}
 .form-nums{font-size:12.5px;line-height:1.55;color:var(--mut)}
 .form-nums strong{color:var(--txt)}
+.last-team{background:var(--chip);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.last-team-name{font-size:16px;font-weight:900;margin-bottom:8px}
+.last-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.last-row:first-of-type{border-top:0}
+.last-row .res{width:30px;height:30px;border-radius:9px;font-size:14px;flex:none;margin:0}
+.last-main{flex:1;min-width:0}
+.last-main b{display:block;font-size:15.5px;line-height:1.25}
+.last-main small{display:block;color:var(--mut);font-size:13px;line-height:1.35;margin-top:1px}
+.last-score{font-size:18px;font-weight:900;white-space:nowrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px 9px}
 .form-note{font-size:11.5px;color:var(--mut);margin-top:2px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:8px 16px 30px;line-height:1.6}
 .today-btn{display:block;margin:0 auto 12px;background:var(--acc2);color:#3a2c00;border:0;border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
@@ -308,6 +317,18 @@ function formCompareHtml(m,d){
  const label=count>=5?"últimos 5 jogos de cada time":"últimos jogos disponíveis de cada time";
  return`<h3>📈 Comparativo de forma</h3><div class="form-compare">${formCard(m.home.name,home)}${formCard(m.away.name,away)}</div><div class="form-note">Baseado nos ${label}: V = vitória, E = empate, D = derrota.</div>`;
 }
+
+function lastGamesHtml(d){
+ const word={V:"Ganhou",E:"Empatou",D:"Perdeu"};
+ const prep={V:"do",E:"com o",D:"para o"};
+ return`<h3>📅 Últimos jogos de cada time</h3>`+d.form.map(f=>`<div class="last-team"><div class="last-team-name">${esc(f.teamName)}</div>`+
+  f.games.map(g=>{
+   const date=g.date?new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,day:"2-digit",month:"2-digit"}).format(new Date(g.date)):"";
+   const place=g.atVs==="@"?"fora de casa":g.atVs==="vs"?"em casa":"";
+   const sub=[prep[g.result]+" "+g.opponent,place,date].filter(Boolean).join(" · ");
+   return`<div class="last-row"><span class="res ${g.result}">${g.result}</span><div class="last-main"><b>${word[g.result]}</b><small>${esc(sub)}</small></div><div class="last-score">${esc(g.score)}</div></div>`;
+  }).join("")+`</div>`).join("");
+}
 function detailHtml(m){
  const d=state.detail;
  if(!d||d.id!==m.id)return`<div class="detail"><div class="empty" style="padding:16px"><div class="spin"></div>Carregando estatísticas completas…</div></div>`;
@@ -321,7 +342,7 @@ function detailHtml(m){
   l.starters.map(p=>`<span class="pos">${esc(p.position||"")}</span>${p.jersey?esc(p.jersey)+". ":""}${esc(p.name)}${p.goals?" ⚽".repeat(p.goals):""}${p.yellow?" 🟨":""}${p.red?" 🟥":""}${p.subbedOut?" 🔻":""}`).join("<br>")+
   (l.bench.length?`<br><span class="bench">Banco: ${l.bench.map(p=>esc(p.name)+(p.subbedIn?" 🔺":"")).join(", ")}</span>`:"")+`</div>`).join("")+`</div>`;
  if(d.leaders.length)h+=`<h3>⭐ Destaques</h3>`+d.leaders.map(l=>`<div class="ev"><span><b>${esc(l.player)}</b><small>${esc(l.teamName)} · ${esc(l.category)}</small></span><span class="sc2">${esc(l.value)}</span></div>`).join("");
- if(d.form.length)h+=`<h3>📅 Últimos jogos (detalhe)</h3>`+d.form.map(f=>`<div class="formline"><b>${esc(f.teamName)}:</b> `+f.games.map(g=>`<span class="res ${g.result}">${g.result}</span>${esc(g.score)} x ${esc(g.opponent)}`).join(" · ")+`</div>`).join("");
+ if(d.form.length)h+=lastGamesHtml(d);
  return h+"</div>";
 }
 </script>
@@ -388,7 +409,7 @@ async function fetchDetail(id){
  }
  const form=[];
  for(const t of root.lastFiveGames||[]){
-  const games=(t.events||[]).filter(g=>g.opponent?.displayName).map(g=>({result:g.gameResult==="W"?"V":g.gameResult==="L"?"D":"E",score:(g.score||"").replace("-"," × "),opponent:g.opponent.displayName}));
+  const games=(t.events||[]).filter(g=>g.opponent?.displayName).map(g=>({result:g.gameResult==="W"?"V":g.gameResult==="L"?"D":"E",score:(g.score||"").replace("-"," × "),opponent:g.opponent.displayName,date:g.gameDate||null,atVs:g.atVs||null}));
   if(games.length)form.push({side:sideOf(t.team?.id),teamName:t.team?.displayName||"",games});
  }
  form.sort((a,b)=>(a.side==="home"?0:1)-(b.side==="home"?0:1));
