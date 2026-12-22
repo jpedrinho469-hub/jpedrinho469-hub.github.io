@@ -119,7 +119,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 40px}
 .last-score{font-size:18px;font-weight:900;white-space:nowrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:5px 9px}
 .form-note{font-size:11.5px;color:var(--mut);margin-top:2px}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:8px 16px 30px;line-height:1.6}
-.today-btn{display:block;margin:0 auto 12px;background:var(--acc2);color:#3a2c00;border:0;border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
+[hidden]{display:none!important}.today-btn{display:block;margin:0 auto 12px;background:var(--acc2);color:#3a2c00;border:0;border-radius:999px;padding:10px 18px;font-weight:800;min-height:44px}
 </style>
 <header>
 <h1>⚽ FUTBIT</h1>
@@ -167,7 +167,8 @@ function saveNotify(){storeSet("futbit-notify",JSON.stringify(notifyWatch))}
 function notifyBtn(m){
  if(m.state==="post"||m.manual)return"";
  const on=!!notifyWatch[m.id];
- return`<button class="notify-btn${on?" on":""}" type="button" data-notify="${esc(m.id)}">${on?"🔔 Aviso ligado neste jogo — toca pra desligar":"🔔 Ativar aviso neste jogo"}</button>`;
+ const label=m.manual?(on?"🔔 Aviso de início ligado — toca pra desligar":"🔔 Avisar quando começar"):(on?"🔔 Aviso ligado neste jogo — toca pra desligar":"🔔 Ativar aviso neste jogo");
+ return`<button class="notify-btn${on?" on":""}" type="button" data-notify="${esc(m.id)}">${label}</button>`;
 }
 async function showNotify(title,body,tag){
  try{
@@ -183,6 +184,12 @@ function checkNotifications(matches){
   const w=notifyWatch[m.id];if(!w)continue;
   const score=(m.home.score??0)+"-"+(m.away.score??0);
   const line=m.home.name+" "+(m.home.score??0)+" × "+(m.away.score??0)+" "+m.away.name;
+  if(m.manual){ // jogo sem fonte: só aviso de início, nunca gol/fim inventado
+   if(w.state==="pre"&&m.state==="in")showNotify("▶️ Começou!",m.home.name+" x "+m.away.name+" · Band e YouTube","futbit-"+m.id+"-start");
+   if(m.state==="post"){delete notifyWatch[m.id];changed=true;continue}
+   if(w.state!==m.state){w.state=m.state;changed=true}
+   continue;
+  }
   if(w.state==="pre"&&m.state==="in")showNotify("▶️ Começou!",line,"futbit-"+m.id+"-start");
   else if(w.score&&w.score!==score&&(m.state==="in"||m.state==="post"))showNotify("⚽ GOL!",line+(m.clock?" · "+m.clock:""),"futbit-"+m.id+"-"+score);
   if(w.state==="in"&&m.state==="post"){showNotify("🏁 Fim de jogo",line,"futbit-"+m.id+"-end");delete notifyWatch[m.id];changed=true;continue}
@@ -208,7 +215,7 @@ async function syncPushWatches(){
   const sub=await getPushSub();
   for(const id of ids){
    const m=state.matches.find(x=>x.id===id);
-   await fetch("https://futbitapp.vercel.app/api/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:notifyWatch[id].state,home:m?m.home.name:"",away:m?m.away.name:""})});
+   await fetch("https://futbitapp.vercel.app/api/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:notifyWatch[id].state,home:m?m.home.name:(notifyWatch[id].home||""),away:m?m.away.name:(notifyWatch[id].away||""),startsAt:m?m.startsAt:(notifyWatch[id].startsAt||null),manual:m?!!m.manual:!!notifyWatch[id].manual,note:m&&m.manual?"Band e YouTube":""})});
   }
  }catch(e){}
 }
@@ -247,13 +254,13 @@ async function toggleNotify(id){
  let perm=Notification.permission;
  if(perm==="default")perm=await Notification.requestPermission();
  if(perm!=="granted"){alert("A notificação ficou bloqueada. Libera nas configurações do Chrome: cadeado ao lado do endereço > Permissões > Notificações > Permitir. Depois toca no sininho de novo.");return}
- notifyWatch[id]={score:(m.home.score??0)+"-"+(m.away.score??0),state:m.state};
+ notifyWatch[id]={score:(m.home.score??0)+"-"+(m.away.score??0),state:m.state,startsAt:m.startsAt,manual:!!m.manual,home:m.home.name,away:m.away.name};
  saveNotify();render();
  try{
   const sub=await pushSub();
-  const r=await fetch(APIW,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:m.state,home:m.home.name,away:m.away.name})});
+  const r=await fetch(APIW,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:m.state,home:m.home.name,away:m.away.name,startsAt:m.startsAt,manual:!!m.manual,note:m.manual?"Band e YouTube":""})});
   if(!r.ok)throw new Error("watch "+r.status);
-  showNotify("🔔 Aviso ligado",m.home.name+" x "+m.away.name+" — te aviso mesmo com o site fechado: começo, gol e fim.","futbit-"+id+"-on");
+  showNotify("🔔 Aviso ligado",m.home.name+" x "+m.away.name+(m.manual?" — te aviso quando começar, mesmo com o site fechado.":" — te aviso mesmo com o site fechado: começo, gol e fim."),"futbit-"+id+"-on");
  }catch(e){
   alert("Não consegui ligar o aviso com site fechado: "+(e&&e.message||e)+". Tira print disso e manda pro PEDRINHO.");
  }
@@ -269,7 +276,7 @@ function parseTeam(raw,st,cards){
  const t=raw.team||{},stats={};
  for(const s of raw.statistics||[])stats[s.name]=num(s.displayValue);
  const has=st!=="pre"&&Object.keys(stats).length;
- return{name:t.displayName||t.name||"Time",abbr:t.abbreviation||"",color:/^[0-9a-fA-F]{6}$/.test(t.color||"")?"#"+t.color:null,
+ return{name:({"Retró":"Retrô","Gremio Prudente":"Grêmio Prudente"})[t.displayName||t.name]||t.displayName||t.name||"Time",abbr:t.abbreviation||"",color:/^[0-9a-fA-F]{6}$/.test(t.color||"")?"#"+t.color:null,
  logo:/^https:\/\/a\.espncdn\.com\//.test(t.logo||"")?t.logo:null,
  score:st==="pre"?null:num(raw.score),pen:typeof raw.shootoutScore==="number"?raw.shootoutScore:null,winner:raw.winner===true,
  stats:has?{possession:stats.possessionPct??null,shots:stats.totalShots??null,onTarget:stats.shotsOnTarget??null,corners:stats.wonCorners??null,fouls:stats.foulsCommitted??null,assists:stats.goalAssists??null,shotAssists:stats.shotAssists??null,yellow:cards.yellow,red:cards.red}:null};

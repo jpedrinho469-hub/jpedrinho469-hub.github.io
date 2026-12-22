@@ -68,7 +68,8 @@ async function handleWatch(req, res) {
   watches = watches.filter(w => !(w.subscription.endpoint === sub.endpoint && w.matchId === matchId));
   if (b.action !== "off") {
     watches.push({ subscription: sub, matchId, score: b.score || "0-0", state: b.state || "pre",
-      home: b.home || "", away: b.away || "", at: Date.now() });
+      home: b.home || "", away: b.away || "", startsAt: b.startsAt || null,
+      manual: !!b.manual, note: b.note || "", at: Date.now() });
   }
   watches = watches.filter(w => Date.now() - (w.at || 0) < 3 * 24 * 3600 * 1000);
   await persist(true);
@@ -112,6 +113,25 @@ async function handleCheck(req, res) {
     const matches = await fetchMatches();
     let sent = 0; let dirty = false; const keep = [];
     for (const w of watches) {
+      // Jogo manual (fonte não lista, ex.: Supercopa Saudita): só o
+      // aviso de início pelo horário marcado, uma vez, sem placar inventado.
+      if (w.manual || String(w.matchId).startsWith("manual-")) {
+        const start = w.startsAt ? new Date(w.startsAt).getTime() : 0;
+        if (w.state === "pre" && start && Date.now() >= start && Date.now() < start + 30 * 60000 && w.lastSig !== "manual-start") {
+          w.lastSig = "manual-start"; dirty = true;
+          try {
+            await webpush.sendNotification(w.subscription, JSON.stringify({
+              title: "▶️ Começou!",
+              body: (w.home || "Jogo") + " x " + (w.away || "") + (w.note ? " · " + w.note : ""),
+              tag: "futbit-" + w.matchId + "-start", url: "/",
+            }), { TTL: 3600, urgency: "high" });
+            sent++;
+          } catch (e) { /* expirada ou falha: não repete pra não duplicar */ }
+          continue; // aviso de início entregue/tentado: encerra o registro
+        }
+        if (start && Date.now() >= start + 30 * 60000) { dirty = true; continue; }
+        keep.push(w); continue;
+      }
       const m = matches.get(w.matchId);
       if (!m) { keep.push(w); continue; }
       const score = m.hs + "-" + m.as;
