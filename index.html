@@ -337,6 +337,7 @@ async function fetchDay(day,onPartial){
     .then(b=>{collect(label,b.events);gotAny=true;return true}).catch(()=>false)));
   return rs.some(Boolean)};
  // Primeiro a lista geral (2 pedidos): ja mostra os jogos sem esperar as 18 buscas.
+ for(const mm of MANUAL){if(mm.day===day)byId.set(mm.id,manualMatch(mm))}
  const mainOk=await one(LEAGUES[0][0],LEAGUES[0][1]);
  if(!mainOk&&!(await one(LEAGUES[1][0],LEAGUES[1][1])))throw new Error("fonte");
  if(mainOk&&onPartial)onPartial(sorted());
