@@ -150,8 +150,8 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:8px 16px 30px;l
 <script>
 "use strict";
 const TZ="America/Belem", API="https://site.api.espn.com/apis/site/v2/sports/soccer/";
-const LEAGUES=[["all","Futebol"],["bra.1","Brasileirão Série A"],["bra.2","Brasileirão Série B"],["bra.3","Brasileirão Série C"],["bra.copa_do_brazil","Copa do Brasil"],["conmebol.libertadores","Libertadores"],["conmebol.sudamericana","Sul-Americana"],["arg.1","Campeonato Argentino"],["mex.1","Liga MX"]];
-const COMP={"Brazilian Serie A":"Brasileirão Série A","Brazilian Serie B":"Brasileirão Série B","Brazilian Serie C":"Brasileirão Série C","CONMEBOL Libertadores":"Libertadores","CONMEBOL Sudamericana":"Sul-Americana","English Premier League":"Premier League","Carabao Cup":"Copa da Liga Inglesa","FA Cup":"Copa da Inglaterra","Spanish LALIGA":"La Liga","Copa del Rey":"Copa do Rei","Italian Serie A":"Campeonato Italiano","Coppa Italia":"Copa da Itália","German Bundesliga":"Bundesliga","DFB Pokal":"Copa da Alemanha","French Ligue 1":"Ligue 1","Coupe de France":"Copa da França","Portuguese Primeira Liga":"Campeonato Português","Taca de Portugal":"Taça de Portugal","Dutch Eredivisie":"Campeonato Holandês","KNVB Beker":"Copa da Holanda","UEFA Champions League":"Champions League","UEFA Europa League":"Liga Europa","UEFA Conference League":"Conference League","UEFA Women's Champions League":"Champions League Feminina","Saudi Pro League":"Liga Saudita","Intercontinental Cup":"Copa Intercontinental","FIFA Intercontinental Cup":"Copa Intercontinental","FIFA World Cup":"Copa do Mundo","Greek Super League":"Campeonato Grego","Japanese J1 League":"Liga Japonesa","Indian Super League":"Liga Indiana","South African Premiership":"Campeonato Sul-Africano","Colombian Primera A":"Campeonato Colombiano","Argentine Liga Profesional de Fútbol":"Campeonato Argentino","Liga BBVA MX":"Liga MX","Mexican Liga BBVA MX":"Liga MX","LALIGA":"La Liga","LALIGA 2":"La Liga 2 (Segunda Divisão)","Serie A":"Campeonato Italiano","Italian Serie B":"Campeonato Italiano Série B","2. Bundesliga":"Bundesliga 2","Eredivisie":"Campeonato Holandês","Liga Portugal":"Campeonato Português","Belgian Pro League":"Campeonato Belga","Turkish Super Lig":"Campeonato Turco","EFL Championship":"Championship (Inglaterra 2ª divisão)","EFL League One":"League One (Inglaterra 3ª divisão)","EFL League Two":"League Two (Inglaterra 4ª divisão)","SPFL Premiership":"Campeonato Escocês","Première Ligue":"Campeonato Francês Feminino","Women's Super League":"Campeonato Inglês Feminino","A-League Men":"Campeonato Australiano","A-League Women":"Campeonato Australiano Feminino","CAF Champions League":"Champions League Africana","CAF Confederation Cup":"Copa das Confederações Africana","Club Friendly":"Amistoso","International Friendly":"Amistoso de seleções"};
+const LEAGUES=[["all","Futebol"],["bra.1","Brasileirão Série A"],["bra.2","Brasileirão Série B"],["bra.3","Brasileirão Série C"],["bra.copa_do_brazil","Copa do Brasil"],["conmebol.libertadores","Libertadores"],["conmebol.sudamericana","Sul-Americana"],["arg.1","Campeonato Argentino"],["mex.1","Liga MX"],["ksa.1","Liga Saudita"],["ksa.kings.cup","Copa do Rei Saudita"]];
+const COMP={"Saudi Pro League":"Liga Saudita","Saudi King Cup":"Copa do Rei Saudita","Brazilian Serie A":"Brasileirão Série A","Brazilian Serie B":"Brasileirão Série B","Brazilian Serie C":"Brasileirão Série C","CONMEBOL Libertadores":"Libertadores","CONMEBOL Sudamericana":"Sul-Americana","English Premier League":"Premier League","Carabao Cup":"Copa da Liga Inglesa","FA Cup":"Copa da Inglaterra","Spanish LALIGA":"La Liga","Copa del Rey":"Copa do Rei","Italian Serie A":"Campeonato Italiano","Coppa Italia":"Copa da Itália","German Bundesliga":"Bundesliga","DFB Pokal":"Copa da Alemanha","French Ligue 1":"Ligue 1","Coupe de France":"Copa da França","Portuguese Primeira Liga":"Campeonato Português","Taca de Portugal":"Taça de Portugal","Dutch Eredivisie":"Campeonato Holandês","KNVB Beker":"Copa da Holanda","UEFA Champions League":"Champions League","UEFA Europa League":"Liga Europa","UEFA Conference League":"Conference League","UEFA Women's Champions League":"Champions League Feminina","Saudi Pro League":"Liga Saudita","Intercontinental Cup":"Copa Intercontinental","FIFA Intercontinental Cup":"Copa Intercontinental","FIFA World Cup":"Copa do Mundo","Greek Super League":"Campeonato Grego","Japanese J1 League":"Liga Japonesa","Indian Super League":"Liga Indiana","South African Premiership":"Campeonato Sul-Africano","Colombian Primera A":"Campeonato Colombiano","Argentine Liga Profesional de Fútbol":"Campeonato Argentino","Liga BBVA MX":"Liga MX","Mexican Liga BBVA MX":"Liga MX","LALIGA":"La Liga","LALIGA 2":"La Liga 2 (Segunda Divisão)","Serie A":"Campeonato Italiano","Italian Serie B":"Campeonato Italiano Série B","2. Bundesliga":"Bundesliga 2","Eredivisie":"Campeonato Holandês","Liga Portugal":"Campeonato Português","Belgian Pro League":"Campeonato Belga","Turkish Super Lig":"Campeonato Turco","EFL Championship":"Championship (Inglaterra 2ª divisão)","EFL League One":"League One (Inglaterra 3ª divisão)","EFL League Two":"League Two (Inglaterra 4ª divisão)","SPFL Premiership":"Campeonato Escocês","Première Ligue":"Campeonato Francês Feminino","Women's Super League":"Campeonato Inglês Feminino","A-League Men":"Campeonato Australiano","A-League Women":"Campeonato Australiano Feminino","CAF Champions League":"Champions League Africana","CAF Confederation Cup":"Copa das Confederações Africana","Club Friendly":"Amistoso","International Friendly":"Amistoso de seleções"};
 const ROUNDS={Final:"Final",Finals:"Final",Semifinals:"Semifinais",Quarterfinals:"Quartas de final","Round of 16":"Oitavas de final","Round of 32":"16-avos de final","League Phase":"Fase de liga","Group Stage":"Fase de grupos","Second Round":"2ª fase","Third Round":"3ª fase","Fourth Round":"4ª fase","5th Round":"5ª fase",Playoffs:"Playoffs","Grand Final":"Grande final"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -165,7 +165,7 @@ let state={day:todayStr(),tab:"scores",league:storeGet("jv-league")||"",search:"
 let notifyWatch={};try{notifyWatch=JSON.parse(storeGet("futbit-notify")||"{}")}catch(e){notifyWatch={}}
 function saveNotify(){storeSet("futbit-notify",JSON.stringify(notifyWatch))}
 function notifyBtn(m){
- if(m.state==="post")return"";
+ if(m.state==="post"||m.manual)return"";
  const on=!!notifyWatch[m.id];
  return`<button class="notify-btn${on?" on":""}" type="button" data-notify="${esc(m.id)}">${on?"🔔 Aviso ligado neste jogo — toca pra desligar":"🔔 Ativar aviso neste jogo"}</button>`;
 }
@@ -208,7 +208,7 @@ async function syncPushWatches(){
   const sub=await getPushSub();
   for(const id of ids){
    const m=state.matches.find(x=>x.id===id);
-   await fetch("https://futbitapp.vercel.app/api/watch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:notifyWatch[id].state,home:m?m.home.name:"",away:m?m.away.name:""})});
+   await fetch("https://futbitapp.vercel.app/api/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"on",subscription:sub.toJSON(),matchId:id,score:notifyWatch[id].score,state:notifyWatch[id].state,home:m?m.home.name:"",away:m?m.away.name:""})});
   }
  }catch(e){}
 }
@@ -220,14 +220,14 @@ async function testPush(btn){
   if(perm!=="granted"){alert("Notificação bloqueada no Chrome. Cadeado > Permissões > Notificações > Permitir.");return}
   if(btn)btn.textContent="⏳ Mandando teste… fecha o site!";
   const sub=await getPushSub();
-  const r=await fetch("https://futbitapp.vercel.app/api/test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:sub.toJSON()})});
+  const r=await fetch("https://futbitapp.vercel.app/api/push?action=test",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({subscription:sub.toJSON()})});
   if(!r.ok)throw new Error("teste "+r.status);
   if(btn)btn.textContent="✅ Teste a caminho — fecha o site";
  }catch(e){alert("Erro no teste: "+(e&&e.message||e));if(btn)btn.textContent="🔔 Testar notificação"}
 }
 async function toggleNotify(id){
  const m=state.matches.find(x=>x.id===id);if(!m)return;
- const APIW="https://futbitapp.vercel.app/api/watch";
+ const APIW="https://futbitapp.vercel.app/api/push";
  async function pushSub(){
   const reg=await navigator.serviceWorker.register("sw.js?v=push2",{updateViaCache:"none"});
   await navigator.serviceWorker.ready;
@@ -291,10 +291,12 @@ function parseEvent(e,label){
  }
  const note=c.altGameNote||"",parts=note.split(", "),rawComp=(parts[0]||"").trim();
  const competition=COMP[rawComp]||rawComp||label;
- return{id:String(e.id),competition,round:parts.length>1?(ROUNDS[parts.slice(1).join(", ").trim()]||parts.slice(1).join(", ").trim()):null,
+ const mout={id:String(e.id),competition,round:parts.length>1?(ROUNDS[parts.slice(1).join(", ").trim()]||parts.slice(1).join(", ").trim()):null,
  rank:rank(rawComp+" "+label),startsAt:c.date||e.date,state:st,clock:st==="in"?c.status?.displayClock:null,
  short:c.status?.type?.shortDetail||"",venue:c.venue?.fullName||null,
  home:parseTeam(homeRaw,st,cards.home),away:parseTeam(awayRaw,st,cards.away),goals};
+ if(/postpon|cancel/i.test(mout.short)){mout.home.score=null;mout.away.score=null}
+ return mout;
 }
 const API_HOSTS=[API,"https://site.web.api.espn.com/apis/site/v2/sports/soccer/"];
 async function fetchJson(path){
@@ -313,6 +315,16 @@ async function fetchJson(path){
   finally{if(timer)clearTimeout(timer)}
  }
  throw lastErr||new Error("rede");
+}
+// Jogos que a fonte (ESPN) não lista: entram na mão, sem placar ao vivo da fonte.
+const MANUAL=[{id:"manual-ksa-super-20261223",day:"2026-12-23",competition:"Supercopa Saudita",round:"Final",startsAt:"2026-12-23T16:00:00Z",note:"Band e YouTube",home:{name:"Al-Nassr",abbr:"NSR",color:"#f7f316",logo:"https://a.espncdn.com/i/teamlogos/soccer/500/817.png"},away:{name:"Al-Ahli",abbr:"AHL",color:"#0a7a42",logo:null}}];
+function manualMatch(mm){
+ const start=new Date(mm.startsAt).getTime(),now=Date.now();
+ const state=now<start?"pre":now<start+2.5*3600000?"in":"post";
+ const team=x=>({name:x.name,abbr:x.abbr,color:x.color,logo:x.logo,score:null,stats:null,pen:null,winner:false});
+ return{id:mm.id,manual:true,competition:mm.competition,round:mm.round,rank:14,startsAt:mm.startsAt,state,
+  clock:state==="in"?"AO VIVO na "+mm.note:null,short:state==="pre"?mm.note:state==="post"?"Encerrado":mm.note,
+  venue:null,home:team(mm.home),away:team(mm.away),goals:[]};
 }
 async function fetchDay(day,onPartial){
  const byId=new Map();let gotAny=false;
@@ -335,6 +347,7 @@ async function fetchDay(day,onPartial){
   if(onPartial)onPartial(sorted());
  }
  if(!gotAny)throw new Error("fonte");
+ for(const mm of MANUAL){if(mm.day===day&&!byId.has(mm.id))byId.set(mm.id,manualMatch(mm))}
  return sorted();
 }
 </script>
@@ -347,10 +360,13 @@ function crest(t){
  return`<span class="crest">${badge}<img src="${esc(src)}" alt="" loading="lazy" style="position:absolute;inset:0;margin:auto" onerror="this.remove()"></span>`;
 }
 function timeStr(m){return new Intl.DateTimeFormat("pt-BR",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(new Date(m.startsAt))}
+const SHORT_PT={"Postponed":"Adiado","Canceled":"Cancelado","Cancelled":"Cancelado","FT":"Encerrado","FT-Pens":"Encerrado (pênaltis)","AET":"Encerrado (prorrogação)","Half Time":"Intervalo","HT":"Intervalo"};
 function statusHtml(m){
- if(m.state==="in")return`<span class="st in">🔴 ${esc(m.clock||m.short||"AO VIVO")}</span>`;
- if(m.state==="post")return`<span class="st post">${esc(m.short==="FT"?"Encerrado":m.short||"Encerrado")}</span>`;
- return`<span class="st pre">🕐 ${timeStr(m)}</span>`;
+ const sh=SHORT_PT[m.short]||m.short;
+ if(sh==="Adiado"||sh==="Cancelado")return`<span class="st post">${esc(sh)}</span>`;
+ if(m.state==="in")return`<span class="st in">🔴 ${esc(m.clock||sh||"AO VIVO")}</span>`;
+ if(m.state==="post")return`<span class="st post">${esc(sh||"Encerrado")}</span>`;
+ return`<span class="st pre">🕐 ${timeStr(m)}${m.manual?" · "+esc(sh||""):""}</span>`;
 }
 function scoreHtml(t){return t.score==null?"–":t.score+(t.pen!=null?` <small>(${t.pen} pên.)</small>`:"")}
 function teamRow(t){return`<div class="team">${crest(t)}<span class="tname${t.winner?" win":""}">${esc(t.name)}</span><span class="score">${scoreHtml(t)}</span></div>`}
@@ -382,7 +398,7 @@ function statsCard(m){
  <div class="stat-head"><span class="tn">${esc(m.home.name)}</span><span class="sc">${m.home.score??"–"} × ${m.away.score??"–"}</span><span class="tn r">${esc(m.away.name)}</span></div>
  ${bars||`<div class="goals" style="text-align:center">${m.state==="pre"?"Estatísticas aparecem quando o jogo começar — toca embaixo pra ver escalação e forma recente.":"Sem estatísticas da fonte pra esse jogo ainda."}</div>`}
  ${goalsHtml(m)}${notifyBtn(m)}
- <button class="detail-btn" type="button" data-detail="${esc(m.id)}">${open?"▲ Fechar detalhes":"📊 Ver forma, estatísticas, lances e escalação"}</button>
+ ${m.manual?`<div class="goals" style="text-align:center">Final da Supercopa Saudita — transmissão gratuita na Band e no YouTube (Esporte na Band/Canal GOAT).</div>`:`<button class="detail-btn" type="button" data-detail="${esc(m.id)}">${open?"▲ Fechar detalhes":"📊 Ver forma, estatísticas, lances e escalação"}</button>`}
  ${open?detailHtml(m):""}</article>`;
 }
 function formSummary(games){
