@@ -324,7 +324,7 @@ async function fetchJson(path){
  throw lastErr||new Error("rede");
 }
 // Jogos que a fonte (ESPN) não lista: entram na mão, sem placar ao vivo da fonte.
-const MANUAL=[{id:"manual-ksa-super-20261223",day:"2026-12-23",competition:"Supercopa Saudita",round:"Final",startsAt:"2026-12-23T16:00:00Z",note:"Band e YouTube",home:{name:"Al-Nassr",abbr:"NSR",color:"#f7f316",logo:"https://a.espncdn.com/i/teamlogos/soccer/500/817.png"},away:{name:"Al-Ahli",abbr:"AHL",color:"#0a7a42",logo:null}}];
+const MANUAL=[{id:"manual-ksa-super-20261223",extId:"4927320",day:"2026-12-23",competition:"Supercopa Saudita",round:"Final",startsAt:"2026-12-23T16:00:00Z",note:"Band e YouTube",home:{name:"Al-Ahli",abbr:"AHL",color:"#0a7a42",logo:null},away:{name:"Al-Nassr",abbr:"NSR",color:"#f7f316",logo:"https://a.espncdn.com/i/teamlogos/soccer/500/817.png"}}];
 function manualMatch(mm){
  const start=new Date(mm.startsAt).getTime(),now=Date.now();
  const state=now<start?"pre":now<start+2.5*3600000?"in":"post";
@@ -356,6 +356,15 @@ async function fetchDay(day,onPartial){
  }
  if(!gotAny)throw new Error("fonte");
  for(const mm of MANUAL){if(mm.day===day&&!byId.has(mm.id))byId.set(mm.id,manualMatch(mm))}
+ await Promise.all(MANUAL.filter(mm=>mm.day===day&&mm.extId).map(async mm=>{
+  try{
+   const r=await fetch("https://futbitapp.vercel.app/api/push?action=score&id="+mm.extId+"&day="+day);
+   if(!r.ok)return; const s=await r.json(); const m=byId.get(mm.id); if(!m||s.hs==null)return;
+   m.home.score=s.hs;m.away.score=s.as;
+   if(s.state)m.state=s.state;
+   m.clock=s.clock||m.clock; if(s.statusText)m.short=s.statusText;
+  }catch(e){}
+ }));
  return sorted();
 }
 </script>

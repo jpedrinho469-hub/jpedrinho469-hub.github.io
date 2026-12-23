@@ -179,13 +179,34 @@ async function handleTest(req, res) {
   return res.status(200).json({ ok: true });
 }
 
+async function handleScore(req, res, url) {
+  const id = url.searchParams.get("id") || "";
+  const day = url.searchParams.get("day") || "";
+  const m = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!/^\d+$/.test(id) || !m) return res.status(400).json({ error: "missing" });
+  const d = m[3] + "/" + m[2] + "/" + m[1];
+  const u = "https://webws.365scores.com/web/games/?appTypeId=5&langId=31&startDate=" + d +
+    "&endDate=" + d + "&timezoneName=America/Sao_Paulo";
+  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
+  const j = await r.json();
+  const g = (j.games || []).find(x => String(x.id) === id);
+  if (!g) return res.status(404).json({ error: "notfound" });
+  const state = g.statusGroup === 3 ? "in" : g.statusGroup === 4 ? "post" : "pre";
+  return res.status(200).json({
+    hs: g.homeCompetitor && g.homeCompetitor.score != null ? Number(g.homeCompetitor.score) : null,
+    as: g.awayCompetitor && g.awayCompetitor.score != null ? Number(g.awayCompetitor.score) : null,
+    clock: g.gameTimeDisplay || null, statusText: g.statusText || null, state,
+  });
+}
+
 module.exports = async (req, res) => {
   cors(res);
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "method" });
+  if (req.method !== "POST" && req.method !== "GET") return res.status(405).json({ error: "method" });
   try {
     const url = new URL(req.url || "/", "https://futbitapp.vercel.app");
     const action = url.searchParams.get("action") || "watch";
+    if (action === "score") return await handleScore(req, res, url);
     if (action === "check") return await handleCheck(req, res);
     if (action === "test") return await handleTest(req, res);
     return await handleWatch(req, res);
