@@ -179,6 +179,26 @@ async function handleTest(req, res) {
   return res.status(200).json({ ok: true });
 }
 
+async function handleGames(req, res, url) {
+  const day = url.searchParams.get("day") || "";
+  const m = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return res.status(400).json({ error: "missing" });
+  const d = m[3] + "/" + m[2] + "/" + m[1];
+  const u = "https://webws.365scores.com/web/games/?appTypeId=5&langId=31&startDate=" + d +
+    "&endDate=" + d + "&timezoneName=America/Sao_Paulo";
+  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
+  const j = await r.json();
+  const games = (j.games || []).filter(g => g.sportId === 1).map(g => ({
+    id: String(g.id), comp: g.competitionDisplayName || "Futebol",
+    home: g.homeCompetitor && g.homeCompetitor.name, away: g.awayCompetitor && g.awayCompetitor.name,
+    startsAt: g.startTime,
+    hs: g.homeCompetitor && g.homeCompetitor.score != null ? Number(g.homeCompetitor.score) : null,
+    as: g.awayCompetitor && g.awayCompetitor.score != null ? Number(g.awayCompetitor.score) : null,
+    clock: g.gameTimeDisplay || null, statusText: g.statusText || null,
+    state: g.statusGroup === 3 ? "in" : g.statusGroup === 4 ? "post" : "pre",
+  })).filter(g => g.home && g.away && g.startsAt);
+  return res.status(200).json({ games });
+}
 async function handleScore(req, res, url) {
   const id = url.searchParams.get("id") || "";
   const day = url.searchParams.get("day") || "";
@@ -206,6 +226,7 @@ module.exports = async (req, res) => {
   try {
     const url = new URL(req.url || "/", "https://futbitapp.vercel.app");
     const action = url.searchParams.get("action") || "watch";
+    if (action === "games") return await handleGames(req, res, url);
     if (action === "score") return await handleScore(req, res, url);
     if (action === "check") return await handleCheck(req, res);
     if (action === "test") return await handleTest(req, res);

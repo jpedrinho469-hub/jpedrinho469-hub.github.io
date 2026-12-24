@@ -356,6 +356,22 @@ async function fetchDay(day,onPartial){
  }
  if(!gotAny)throw new Error("fonte");
  for(const mm of MANUAL){if(mm.day===day&&!byId.has(mm.id))byId.set(mm.id,manualMatch(mm))}
+ // Fonte extra: Copa da Turquia, Grécia e dias que a ESPN não lista (ex.: véspera de Natal).
+ try{
+  const r=await fetch("https://futbitapp.vercel.app/api/push?action=games&day="+day);
+  if(r.ok){const j=await r.json();const norm=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+   const seen=new Set([...byId.values()].map(m=>norm(m.home.name)+"|"+norm(m.away.name)));
+   const few=byId.size<5;
+   for(const g of j.games||[]){
+    if(!few&&!/turquia|grecia|grego|turco/i.test(g.comp))continue;
+    const k=norm(g.home)+"|"+norm(g.away),k2=norm(g.away)+"|"+norm(g.home);
+    if(seen.has(k)||seen.has(k2))continue;seen.add(k);
+    const team=(name,score)=>({name,abbr:null,color:"#2c5f43",logo:null,score:g.state==="pre"?null:score,stats:null,pen:null,winner:false});
+    byId.set("x365-"+g.id,{id:"x365-"+g.id,manual:true,competition:g.comp,round:null,rank:15,startsAt:g.startsAt,
+     state:g.state,clock:g.clock,short:g.statusText||(g.state==="post"?"Encerrado":""),venue:null,
+     home:team(g.home,g.hs),away:team(g.away,g.as),goals:[]});
+   }}
+ }catch(e){}
  await Promise.all(MANUAL.filter(mm=>mm.day===day&&mm.extId).map(async mm=>{
   try{
    const r=await fetch("https://futbitapp.vercel.app/api/push?action=score&id="+mm.extId+"&day="+day);
